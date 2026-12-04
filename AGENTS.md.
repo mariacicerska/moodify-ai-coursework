@@ -1,0 +1,36 @@
+
+# AGENTS.md
+
+## Project
+Moodify AI — an agentic system for personalized music recommendations based on the user's emotional state.
+
+## General rules
+- Read the relevant project documentation before making changes.
+- Follow the existing project structure and coding conventions.
+- Keep changes small and focused on the current task.
+- Do not introduce unnecessary dependencies.
+- Do not invent functionality that has not been specified.
+
+## Security
+- Never expose API keys, tokens, passwords, or other secrets.
+- Never commit `.env` or `.env.local` files.
+- Use `.env.example` only for variable names and empty example values.
+- Do not modify real environment files.
+
+## Development
+- Use structured outputs where appropriate.
+- Validate model responses before using them.
+- Handle errors explicitly.
+- Apply limits to agent steps and token usage.
+- Keep model calls and tool execution observable.
+
+## Testing
+- Add tests for new functionality.
+- Run relevant tests after changes.
+- Do not claim that tests pass without executing them.
+- Do not remove existing tests to hide failures.
+
+## Documentation
+- Update documentation when project behavior or architecture changes.
+- Record significant development decisions.
+- Distinguish implemented functionality from planned functionality.
