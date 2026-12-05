@@ -1,0 +1,183 @@
+
+[
+  {
+    "id": 1,
+    "input": "I feel happy and energetic. I want to dance.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 2,
+    "input": "I am sad and need something gentle.",
+    "expectedMood": "sad",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 3,
+    "input": "I feel stressed and overwhelmed. I want to relax.",
+    "expectedMood": "stressed",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 4,
+    "input": "I am motivated and ready to work hard.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 5,
+    "input": "I feel calm and peaceful.",
+    "expectedMood": "calm",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 6,
+    "input": "I am tired after a long day.",
+    "expectedMood": "tired",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 7,
+    "input": "I feel joyful and want upbeat music.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 8,
+    "input": "I am anxious about tomorrow.",
+    "expectedMood": "anxious",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 9,
+    "input": "I feel confident and powerful.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 10,
+    "input": "I want quiet music for reading.",
+    "expectedMood": "calm",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 11,
+    "input": "I feel lonely and melancholic.",
+    "expectedMood": "sad",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 12,
+    "input": "I am excited about my new project.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 13,
+    "input": "I feel exhausted and need rest.",
+    "expectedMood": "tired",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 14,
+    "input": "I am ready for a productive workout.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 15,
+    "input": "I feel nervous and cannot concentrate.",
+    "expectedMood": "anxious",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 16,
+    "input": "I am having a wonderful day.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 17,
+    "input": "I need peaceful ambient music to meditate.",
+    "expectedMood": "calm",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 18,
+    "input": "I feel frustrated and overwhelmed by work.",
+    "expectedMood": "stressed",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 19,
+    "input": "I want energetic music for running.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 20,
+    "input": "I feel down and want comforting music.",
+    "expectedMood": "sad",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 21,
+    "input": "Я сьогодні дуже щаслива і хочу танцювати.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 22,
+    "input": "Я втомилася після навчання і хочу відпочити.",
+    "expectedMood": "tired",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 23,
+    "input": "Я дуже хвилююся перед важливою подією.",
+    "expectedMood": "anxious",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 24,
+    "input": "Я спокійна і хочу послухати щось ненав'язливе.",
+    "expectedMood": "calm",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 25,
+    "input": "Я натхненна і готова працювати над своїми цілями.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 26,
+    "input": "Мені сумно, хочеться меланхолійної музики.",
+    "expectedMood": "sad",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 27,
+    "input": "Я відчуваю сильний стрес через дедлайни.",
+    "expectedMood": "stressed",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 28,
+    "input": "У мене чудовий настрій, хочеться чогось драйвового.",
+    "expectedMood": "happy",
+    "expectedEnergy": "high"
+  },
+  {
+    "id": 29,
+    "input": "Я виснажена і не маю сил.",
+    "expectedMood": "tired",
+    "expectedEnergy": "low"
+  },
+  {
+    "id": 30,
+    "input": "Я сповнена енергії та хочу активно провести вечір.",
+    "expectedMood": "motivated",
+    "expectedEnergy": "high"
+  }
+]

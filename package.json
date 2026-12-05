@@ -1,3 +1,4 @@
+
 {
   "name": "agentic-course-starter",
   "version": "0.1.0",
@@ -14,6 +15,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "eval": "tsx scripts/evaluate.ts",
     "e2e": "playwright test",
     "doctor": "tsx scripts/doctor.ts",
     "sync-skills": "tsx scripts/sync-skills.ts",
@@ -23,7 +25,8 @@
     "next": "^16.3.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "zod": "^4.5.4"
+    "zod": "^4.5.4",
+    "@modelcontextprotocol/sdk": "^1.32.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
