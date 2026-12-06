@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export const COURSE_TITLE = "Moodify AI";
 
@@ -28,6 +28,22 @@ interface RecommendationResult {
   message?: string;
 }
 
+const moodLabels: Record<string, string> = {
+  happy: "Щасливий",
+  sad: "Сумний",
+  stressed: "У стресі",
+  motivated: "Мотивований",
+  calm: "Спокійний",
+  tired: "Втомлений",
+  anxious: "Тривожний",
+};
+
+const energyLabels: Record<string, string> = {
+  low: "Низька",
+  medium: "Середня",
+  high: "Висока",
+};
+
 function MoodifyForm() {
   const [description, setDescription] = useState("");
   const [genre, setGenre] = useState("");
@@ -35,8 +51,9 @@ function MoodifyForm() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RecommendationResult | null>(null);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     setLoading(true);
     setError(null);
     setResult(null);
@@ -75,136 +92,277 @@ function MoodifyForm() {
   }
 
   return (
-    <>
+    <div className="form-area">
       <form
         onSubmit={handleSubmit}
-        className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5"
+        className="composer-card"
+        aria-busy={loading}
       >
-        <div className="space-y-1.5">
-          <label
-            htmlFor="description"
-            className="block text-sm font-medium text-neutral-300"
-          >
-            Як ти зараз почуваєшся?
-          </label>
-          <textarea
-            id="description"
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Наприклад: Я втомився після насиченого дня і хочу трохи розслабитися..."
-            required
-            className="w-full rounded-lg bg-neutral-950 border border-neutral-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400"
-          />
+        <div className="composer-heading">
+          <div>
+            <span className="card-kicker">01 / YOUR MOOD</span>
+            <h3>Як ти зараз почуваєшся?</h3>
+            <p>Поділися своїми думками — ми підберемо музику під твій стан.</p>
+          </div>
+          <div className="composer-icon" aria-hidden="true">✳</div>
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="genre"
-            className="block text-sm font-medium text-neutral-300"
-          >
-            Бажаний жанр (необов&apos;язково)
+        <div className="field-group">
+          <label htmlFor="description">Опиши свій настрій</label>
+          <textarea
+            id="description"
+            rows={5}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Наприклад: Я втомилася після насиченого дня, хочу розслабитися і трохи побути наодинці..."
+            required
+            maxLength={2000}
+          />
+          <div className="field-meta">
+            <span>Не потрібно підбирати правильні слова</span>
+            <span>{description.length}/2000</span>
+          </div>
+        </div>
+
+        <div className="field-group genre-field">
+          <label htmlFor="genre">
+            Бажаний музичний жанр
+            <span className="optional-label">НЕОБОВ'ЯЗКОВО</span>
           </label>
           <input
             id="genre"
             type="text"
             value={genre}
             onChange={(e) => setGenre(e.target.value)}
-            placeholder="Наприклад: ambient, pop, classical"
-            className="w-full rounded-lg bg-neutral-950 border border-neutral-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-400"
+            placeholder="Наприклад: pop, ambient, classical..."
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={loading || !description.trim()}
-          className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:bg-neutral-700 text-neutral-950 disabled:text-neutral-400 font-semibold text-sm transition cursor-pointer"
-        >
-          {loading ? "Агент аналізує твій настрій..." : "Отримати рекомендації"}
-        </button>
+        <div className="composer-footer">
+          <div className="privacy-note">
+            <span className="privacy-dot" />
+            AI проаналізує твій опис
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || !description.trim()}
+            className="submit-button"
+          >
+            {loading ? (
+              <>
+                <span className="loading-spinner" />
+                Аналізуємо...
+              </>
+            ) : (
+              <>
+                Отримати рекомендації
+                <span className="button-arrow">↗</span>
+              </>
+            )}
+          </button>
+        </div>
       </form>
 
       {error && (
-        <div className="rounded-xl border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-200">
-          <strong>Помилка:</strong> {error}
+        <div className="error-card" role="alert">
+          <span className="error-icon">!</span>
+          <div>
+            <strong>Не вдалося отримати рекомендації</strong>
+            <p>{error}</p>
+          </div>
         </div>
       )}
 
       {result && (
-        <section className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-emerald-400">
-            Результат аналізу
-          </h2>
+        <section className="results-section" aria-live="polite">
+          <div className="results-heading">
+            <div>
+              <span className="card-kicker">02 / YOUR RESULTS</span>
+              <h2>Твій музичний настрій</h2>
+            </div>
+            <span className="result-status">
+              <span className="privacy-dot" />
+              Аналіз завершено
+            </span>
+          </div>
 
           {result.analysis && (
-            <div className="space-y-2 text-sm text-neutral-300">
-              <p>Настрій: {result.analysis.mood}</p>
-              <p>Жанр: {result.analysis.genre}</p>
-              <p>Енергія: {result.analysis.energy}</p>
+            <div className="analysis-card">
+              <div className="analysis-main">
+                <span className="analysis-caption">ВИЗНАЧЕНИЙ НАСТРІЙ</span>
+                <h3>
+                  {moodLabels[result.analysis.mood.toLowerCase()] ||
+                    result.analysis.mood}
+                </h3>
+                <p>{result.message || "Ми підібрали музику відповідно до твого стану."}</p>
+              </div>
+
+              <div className="analysis-details">
+                <div>
+                  <span>Жанр</span>
+                  <strong>{result.analysis.genre}</strong>
+                </div>
+                <div>
+                  <span>Рівень енергії</span>
+                  <strong>
+                    {energyLabels[result.analysis.energy.toLowerCase()] ||
+                      result.analysis.energy}
+                  </strong>
+                </div>
+              </div>
             </div>
           )}
 
-          {result.message && (
-            <p className="text-sm text-neutral-200">{result.message}</p>
-          )}
+          <div className="recommendations-heading">
+            <div>
+              <span className="card-kicker">03 / YOUR SOUNDTRACK</span>
+              <h3>Музика для тебе</h3>
+            </div>
+            <span className="track-count">
+              {result.recommendations?.length || 0} треків
+            </span>
+          </div>
 
-          {result.recommendations && (
-            <div className="space-y-3">
-              <h3 className="font-semibold text-white">Рекомендовані треки</h3>
-              {result.recommendations.length === 0 ? (
-                <p className="text-sm text-neutral-400">
-                  Не вдалося знайти відповідні треки в каталозі.
-                </p>
-              ) : (
-                result.recommendations.map((track, index) => (
-                  <div
-                    key={`${track.title}-${track.artist}-${index}`}
-                    className="rounded-lg border border-neutral-800 bg-neutral-950 p-4"
-                  >
-                    <p className="font-medium text-white">{track.title}</p>
-                    <p className="text-sm text-neutral-400">{track.artist}</p>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      {track.genre} · {track.energy}
-                    </p>
+          {!result.recommendations ||
+          result.recommendations.length === 0 ? (
+            <div className="empty-results">
+              Не вдалося знайти відповідні треки в каталозі. Спробуй інший опис
+              настрою або жанр.
+            </div>
+          ) : (
+            <div className="tracks-grid">
+              {result.recommendations.map((track, index) => (
+                <article
+                  key={`${track.title}-${track.artist}-${index}`}
+                  className="track-card"
+                >
+                  <div className={`track-art track-art-${index % 3}`}>
+                    <span className="track-art-symbol">♫</span>
+                    <span className="track-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
                   </div>
-                ))
-              )}
+
+                  <div className="track-info">
+                    <span className="track-label">РЕКОМЕНДОВАНИЙ ТРЕК</span>
+                    <h4>{track.title}</h4>
+                    <p>{track.artist}</p>
+                    <div className="track-tags">
+                      <span>{track.genre}</span>
+                      <span>{energyLabels[track.energy.toLowerCase()] || track.energy}</span>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-100 py-12 px-4">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <header className="space-y-2 border-b border-neutral-800 pb-6">
-          <p className="text-xs uppercase tracking-widest text-emerald-400 font-semibold">
-            Moodify AI • Локальна модель Ollama
-          </p>
+    <main className="app-shell">
+      <div className="ambient ambient-one" aria-hidden="true" />
+      <div className="ambient ambient-two" aria-hidden="true" />
 
-          <h1 className="text-3xl font-bold tracking-tight">
-            {COURSE_TITLE}
-          </h1>
+      <div className="page-container">
+        <header className="topbar">
+          <a className="brand" href="/" aria-label="Moodify AI головна">
+            <span className="brand-mark">♫</span>
+            <span>
+              Moodify<span className="brand-ai"> AI</span>
+            </span>
+          </a>
 
-          <p className="text-sm text-neutral-400">{COURSE_SUBTITLE}</p>
-          <p className="text-sm text-neutral-400">{TASK_HINT}</p>
-
-          <p className="text-sm text-neutral-400">
-            Опиши свій стан, а AI-агент проаналізує його та підбере музику.
-          </p>
-
-          <p className="text-xs text-neutral-500">
-            Перевірка стану сервера: /api/health
-          </p>
+          <div className="topbar-label">
+            <span className="privacy-dot" />
+            YOUR PERSONAL MUSIC SPACE
+          </div>
         </header>
 
-        <MoodifyForm />
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="eyebrow">
+              <span className="eyebrow-line" />
+              YOUR MOOD. YOUR MUSIC.
+            </div>
+
+            <h1>
+              Музика, що
+              <br />
+              <span>відчуває</span> тебе.
+            </h1>
+
+            <p className="hero-description">
+              Кожен настрій має власне звучання. Розкажи, що відчуваєш, а
+              Moodify AI знайде музику саме для цього моменту.
+            </p>
+
+            <div className="hero-note">
+              <span className="hero-note-icon">✧</span>
+              Не просто слухай. Відчувай.
+            </div>
+          </div>
+
+          <div className="hero-art" aria-hidden="true">
+            <div className="orbit orbit-one" />
+            <div className="orbit orbit-two" />
+            <div className="orbit orbit-three" />
+
+            <div className="sound-disc">
+              <div className="disc-core">
+                <span>♫</span>
+              </div>
+            </div>
+
+            <div className="visualizer">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+
+            <div className="floating-note note-one">♪</div>
+            <div className="floating-note note-two">♫</div>
+            <div className="art-caption">SOUND IS A FEELING</div>
+          </div>
+        </section>
+
+        <section className="workspace">
+          <div className="section-intro">
+            <div>
+              <span className="section-number">01 — DISCOVER</span>
+              <h2>Знайди своє звучання</h2>
+            </div>
+            <p>Кілька слів про твій стан — і ми подбаємо про саундтрек.</p>
+          </div>
+
+          <MoodifyForm />
+        </section>
+
+        <footer className="footer">
+          <a className="footer-brand" href="/">
+            Moodify AI<span>®</span>
+          </a>
+          <p>Створено, щоб кожен настрій мав власний саундтрек.</p>
+          <span className="footer-year">AI-POWERED MUSIC EXPERIENCE</span>
+        </footer>
       </div>
     </main>
   );
 }
-

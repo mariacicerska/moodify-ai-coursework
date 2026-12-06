@@ -1,153 +1,144 @@
 
 import { z } from 'zod';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { MODELS } from './models';
+import { searchMusic } from './music-tool';
 import { MoodRequestSchema } from './mood-request';
 import { MoodAnalysisSchema } from './mood-analysis';
 
-const OllamaAnalysisSchema = z.object({
-  mood: z.string().min(1),
+const MoodLabelSchema = z.enum([
+  'happy',
+  'sad',
+  'stressed',
+  'motivated',
+  'calm',
+  'tired',
+  'anxious',
+]);
+
+const AnalysisResponseSchema = z.object({
+  mood: MoodLabelSchema,
   genre: z.string().min(1),
   energy: z.enum(['low', 'medium', 'high']),
   message: z.string().default(''),
 });
 
-const McpTextContentSchema = z.object({
-  type: z.literal('text'),
-  text: z.string(),
+const GeminiResponseSchema = z.object({
+  candidates: z.array(
+    z.object({
+      content: z.object({
+        parts: z.array(
+          z.object({
+            text: z.string(),
+          }),
+        ),
+      }),
+    }),
+  ),
 });
-
-const MusicRecommendationsSchema = z.array(
-  z.object({
-    title: z.string(),
-    artist: z.string(),
-    mood: z.string(),
-    genre: z.string(),
-    energy: z.enum(['low', 'medium', 'high']),
-  }),
-);
-
-async function searchMusicWithMcp(input: {
-  mood: string;
-  genre: string;
-  energy: 'low' | 'medium' | 'high';
-  limit: number;
-}) {
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: ['node_modules/tsx/dist/cli.mjs', 'src/mcp-server.ts'],
-  });
-
-  const client = new Client({
-    name: 'moodify-agent',
-    version: '1.0.0',
-  });
-
-  try {
-    await client.connect(transport);
-
-    const result = await client.callTool({
-      name: 'search_music',
-      arguments: input,
-    });
-
-    if (result.isError) {
-      throw new Error('MCP music search failed');
-    }
-
-    const content = z.array(z.unknown()).parse(result.content);
-    const textContent = content
-      .map((item) => McpTextContentSchema.safeParse(item))
-      .find((item) => item.success);
-
-    if (!textContent?.success) {
-      throw new Error('MCP returned no music recommendations');
-    }
-
-    const recommendations: unknown = JSON.parse(textContent.data.text);
-
-    return MusicRecommendationsSchema.parse(recommendations);
-  } finally {
-    await client.close();
-  }
-}
 
 export async function runMoodAgent(input: unknown) {
   const request = MoodRequestSchema.parse(input);
-  const model = MODELS.local;
 
-  if (!model.baseUrl) {
-    throw new Error('Ollama base URL is not configured');
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error('Gemini API key is missing. Configure GEMINI_API_KEY.');
   }
+
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   let response: Response;
 
   try {
     response = await fetch(
-      `${model.baseUrl.replace(/\/$/, '')}/api/chat`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(60_000),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        signal: AbortSignal.timeout(60000),
         body: JSON.stringify({
-          model: model.id,
-          messages: [
-            {
-              role: 'system',
-              content: [
-                'You are Moodify AI.',
-                'Analyze the emotional mood described by the user.',
-                'Choose a suitable music genre and energy level.',
-                'Return only valid JSON with keys: mood, genre, energy, message.',
-                'Energy must be low, medium, or high.',
-                'Write the message in the same language as the user.',
-                'Do not include markdown or reasoning.',
-              ].join(' '),
-            },
+          systemInstruction: {
+            parts: [
+              {
+                text: [
+                  'You are Moodify AI, a personalized music recommendation assistant.',
+                  'Analyze the emotional state described by the user.',
+                  'Choose exactly one mood from this list: happy, sad, stressed, motivated, calm, tired, anxious.',
+                  'Never return synonyms or alternative mood labels.',
+                  'Choose a suitable music genre.',
+                  'Energy must be low, medium, or high.',
+                  'Return only valid JSON with keys: mood, genre, energy, message.',
+                  'Always write the message in Ukrainian, regardless of the language used by the user.',
+                  'Never write the message in Russian or English.',
+                  'Use natural, grammatically correct Ukrainian.',
+                  'Keep the message short, friendly and relevant to the detected mood.',
+                  'Do not translate song titles or artist names.',
+                  'Do not include markdown or reasoning.',
+                ].join(' '),
+              },
+            ],
+          },
+          contents: [
             {
               role: 'user',
-              content: [
-                `Description: ${request.text}`,
-                request.preferredGenre
-                  ? `Preferred genre: ${request.preferredGenre}`
-                  : '',
-              ].filter(Boolean).join('\n'),
+              parts: [
+                {
+                  text: [
+                    `Description: ${request.text}`,
+                    request.preferredGenre
+                      ? `Preferred genre: ${request.preferredGenre}`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n'),
+                },
+              ],
             },
           ],
-          format: 'json',
-          stream: false,
-          think: false,
-          keep_alive: '5m',
-          options: {
+          generationConfig: {
+            responseMimeType: 'application/json',
             temperature: 0.2,
-            num_predict: 128,
+            maxOutputTokens: 300,
           },
         }),
       },
     );
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') {
-      throw new Error('Ollama response timed out after 60 seconds');
+      throw new Error('Gemini request timed out after 60 seconds');
     }
+
     throw error;
   }
 
   if (!response.ok) {
-    throw new Error(`Ollama request failed: ${response.status}`);
+    const errorText = await response.text();
+
+    throw new Error(
+      `Gemini API request failed (${response.status}): ${errorText}`,
+    );
   }
 
   const rawResponse: unknown = await response.json();
+  const parsedResponse = GeminiResponseSchema.parse(rawResponse);
+  const firstCandidate = parsedResponse.candidates[0];
 
-  const responseSchema = z.object({
-    message: z.object({
-      content: z.string(),
-    }),
-  });
+  if (!firstCandidate) {
+    throw new Error('Gemini returned no candidates');
+  }
 
-  const parsedResponse = responseSchema.parse(rawResponse);
-  const rawAnalysis: unknown = JSON.parse(parsedResponse.message.content);
-  const parsedAnalysis = OllamaAnalysisSchema.parse(rawAnalysis);
+  const content = firstCandidate.content.parts
+    .map((part) => part.text)
+    .join('');
+
+  if (!content) {
+    throw new Error('Gemini returned an empty response');
+  }
+
+  const rawAnalysis: unknown = JSON.parse(content);
+  const parsedAnalysis = AnalysisResponseSchema.parse(rawAnalysis);
 
   const analysis = MoodAnalysisSchema.parse({
     mood: parsedAnalysis.mood,
@@ -156,7 +147,7 @@ export async function runMoodAgent(input: unknown) {
     description: request.text,
   });
 
-  const recommendations = await searchMusicWithMcp({
+  const recommendations = searchMusic({
     mood: analysis.mood,
     genre: analysis.genre,
     energy: analysis.energy,
