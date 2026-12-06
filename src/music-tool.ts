@@ -13,7 +13,8 @@ export type MusicSearchInput = z.input<typeof MusicSearchInputSchema>;
 
 export const searchMusicTool = {
   name: 'search_music',
-  description: 'Search the music catalog by mood, genre and energy.',
+  description:
+    'Search and rank music recommendations by mood, genre and energy. Returns the closest available matches when exact matches are unavailable.',
   inputSchema: MusicSearchInputSchema,
 };
 
@@ -37,11 +38,6 @@ const genreAliases: Record<string, string[]> = {
   lofi: ['ambient', 'electronic'],
   'lo-fi': ['ambient', 'electronic'],
   chill: ['ambient', 'electronic', 'classical'],
-  pop: ['pop'],
-  classical: ['classical'],
-  ambient: ['ambient'],
-  electronic: ['electronic'],
-  'hip-hop': ['hip-hop'],
 };
 
 export function searchMusic(input: MusicSearchInput) {
@@ -53,32 +49,39 @@ export function searchMusic(input: MusicSearchInput) {
   const acceptedMoods = moodAliases[mood] ?? [mood];
   const acceptedGenres = genre
     ? genreAliases[genre] ?? [genre]
-    : [];
+    : undefined;
 
-  const scoredTracks = musicCatalog.map((track) => {
-    const trackMood = track.mood.toLowerCase();
-    const trackGenre = track.genre.toLowerCase();
+  const rankedTracks = musicCatalog
+    .map((track) => {
+      let score = 0;
 
-    let score = 0;
+      const trackMood = track.mood.toLowerCase();
+      const trackGenre = track.genre.toLowerCase();
 
-    if (acceptedMoods.includes(trackMood)) {
-      score += 5;
-    }
+      if (acceptedMoods.includes(trackMood)) {
+        score += 5;
+      }
 
-    if (genre && acceptedGenres.includes(trackGenre)) {
-      score += 3;
-    }
+      if (
+        acceptedGenres &&
+        acceptedGenres.includes(trackGenre)
+      ) {
+        score += 3;
+      }
 
-    if (validatedInput.energy === track.energy) {
-      score += 2;
-    }
+      if (validatedInput.energy === track.energy) {
+        score += 2;
+      }
 
-    return { track, score };
-  });
-
-  return scoredTracks
+      return {
+        track,
+        score,
+      };
+    })
     .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score);
+
+  return rankedTracks
     .slice(0, validatedInput.limit)
     .map(({ track }) => track);
 }

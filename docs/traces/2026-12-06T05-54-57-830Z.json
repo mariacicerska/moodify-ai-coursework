@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-06T05:54:57.829Z",
+  "model": "gemini-2.5-flash",
+  "status": "success",
+  "latencyMs": 0,
+  "usage": {
+    "inputTokens": null,
+    "outputTokens": null,
+    "totalTokens": null,
+    "cachedTokens": null
+  }
+}

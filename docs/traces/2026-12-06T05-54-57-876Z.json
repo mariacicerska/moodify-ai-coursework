@@ -1,0 +1,8 @@
+{
+  "timestamp": "2026-12-06T05:54:57.875Z",
+  "model": "gemini-2.5-flash",
+  "status": "http_error",
+  "httpStatus": 500,
+  "latencyMs": 0,
+  "error": "API error"
+}

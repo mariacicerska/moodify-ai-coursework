@@ -1,14 +1,55 @@
-import { expect, test } from '@playwright/test';
 
-test('головна сторінка показує назву курсу та завдання студента', async ({ page }, testInfo) => {
+import { test, expect } from '@playwright/test';
+
+test('користувач отримує музичні рекомендації через API', async ({ page }) => {
+  let receivedRequest: Record<string, unknown> | null = null;
+
+  await page.route('**/api/recommendations', async (route) => {
+    receivedRequest = route.request().postDataJSON();
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        analysis: {
+          mood: 'calm',
+          genre: 'ambient',
+          energy: 'low',
+          description: 'Хочу розслабитися після важкого дня',
+        },
+        recommendations: [
+          {
+            title: 'Weightless',
+            artist: 'Marconi Union',
+            mood: 'calm',
+            genre: 'ambient',
+            energy: 'low',
+          },
+        ],
+        message: 'Тобі підійде спокійна музика для відпочинку.',
+      }),
+    });
+  });
+
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Агентна інженерія' })).toBeVisible();
-  await expect(page.getByText('Стартовий шаблон')).toBeVisible();
-  await expect(page.getByText('Ваше завдання: додати ендпоінт /api/health')).toBeVisible();
+  await expect(page.locator('body')).toContainText('Moodify AI');
 
-  // Скріншот як доказ: лишається артефактом у test-results/.
-  const screenshotPath = testInfo.outputPath('home.png');
-  await page.screenshot({ path: screenshotPath, fullPage: true });
-  await testInfo.attach('home', { path: screenshotPath, contentType: 'image/png' });
+  await page.locator('#description').fill(
+    'Хочу розслабитися після важкого дня',
+  );
+
+  await page.locator('#genre').fill('ambient');
+
+  await page.locator('button[type="submit"]').click();
+
+  await expect(page.locator('.track-card')).toBeVisible();
+  await expect(page.locator('.track-card')).toContainText('Weightless');
+  await expect(page.locator('.track-card')).toContainText('Marconi Union');
+
+  expect(receivedRequest).toEqual({
+    text: 'Хочу розслабитися після важкого дня',
+    preferredGenre: 'ambient',
+  });
 });

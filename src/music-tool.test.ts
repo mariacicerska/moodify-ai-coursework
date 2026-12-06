@@ -1,82 +1,117 @@
 
 import { describe, expect, it } from 'vitest';
-import {
-  MusicSearchInputSchema,
-  searchMusic,
-  searchMusicTool,
-} from './music-tool';
+import { searchMusic } from './music-tool';
 
-describe('MusicSearchInputSchema', () => {
-  it('accepts valid search parameters', () => {
-    const result = MusicSearchInputSchema.safeParse({
-      mood: 'relaxed',
-      genre: 'ambient',
-      energy: 'low',
-      limit: 5,
+describe('searchMusic', () => {
+  it('finds tracks by exact mood', () => {
+    const result = searchMusic({
+      mood: 'happy',
+      limit: 3,
     });
 
-    expect(result.success).toBe(true);
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every((track) => track.mood === 'happy')).toBe(true);
   });
 
-  it('uses the default limit', () => {
-    const result = MusicSearchInputSchema.safeParse({
-      mood: 'happy',
+  it('finds tracks using mood aliases', () => {
+    const result = searchMusic({
+      mood: 'relaxed',
+      limit: 3,
     });
 
-    expect(result.success).toBe(true);
+    expect(result.length).toBeGreaterThan(0);
+    expect(
+      result.every((track) =>
+        ['relaxed', 'calm'].includes(track.mood),
+      ),
+    ).toBe(true);
+  });
 
-    if (result.success) {
-      expect(result.data.limit).toBe(3);
-    }
+  it('ranks tracks by mood, genre and energy', () => {
+    const result = searchMusic({
+      mood: 'happy',
+      genre: 'pop',
+      energy: 'high',
+      limit: 3,
+    });
+
+    expect(result.length).toBeGreaterThan(0);
+
+    const firstTrack = result[0];
+
+    expect(firstTrack).toBeDefined();
+    expect(firstTrack?.mood).toBe('happy');
+    expect(firstTrack?.genre).toBe('pop');
+    expect(firstTrack?.energy).toBe('high');
+  });
+
+  it('returns fallback tracks when exact genre matches are unavailable', () => {
+    const result = searchMusic({
+      mood: 'happy',
+      genre: 'classical',
+      energy: 'high',
+      limit: 3,
+    });
+
+    expect(result.length).toBeGreaterThan(0);
+
+    const firstTrack = result[0];
+
+    expect(firstTrack).toBeDefined();
+    expect(firstTrack?.mood).toBe('happy');
+  });
+
+  it('supports genre aliases', () => {
+    const result = searchMusic({
+      mood: 'relaxed',
+      genre: 'chill',
+      limit: 3,
+    });
+
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  it('respects the requested result limit', () => {
+    const result = searchMusic({
+      mood: 'relaxed',
+      limit: 1,
+    });
+
+    expect(result).toHaveLength(1);
+  });
+
+  it('returns an empty array when no relevant tracks exist', () => {
+    const result = searchMusic({
+      mood: 'unknown-mood',
+      limit: 3,
+    });
+
+    expect(result).toEqual([]);
+  });
+
+  it('rejects an empty mood', () => {
+    expect(() =>
+      searchMusic({
+        mood: '',
+      }),
+    ).toThrow();
   });
 
   it('rejects an invalid energy value', () => {
-    const result = MusicSearchInputSchema.safeParse({
-      mood: 'happy',
-      energy: 'extreme',
-    });
-
-    expect(result.success).toBe(false);
+    expect(() =>
+      searchMusic({
+        mood: 'happy',
+        energy: 'extreme' as 'high',
+      }),
+    ).toThrow();
   });
 
-  it('defines the search_music tool', () => {
-    expect(searchMusicTool.name).toBe('search_music');
-    expect(searchMusicTool.inputSchema).toBe(MusicSearchInputSchema);
-  });
-});
-
-describe('searchMusic', () => {
-  it('finds tracks by mood', () => {
-    const result = searchMusic({ mood: 'relaxed' });
-
-    expect(result).toHaveLength(3);
-  });
-
-  it('finds relaxed music when the requested mood is calm', () => {
-    const result = searchMusic({
-      mood: 'calm',
-      genre: 'ambient',
-      energy: 'low',
-    });
-
-    expect(result).toHaveLength(1);
-    expect(result[0]?.title).toBe('Weightless');
-  });
-
-  it('filters tracks by genre and energy', () => {
-    const result = searchMusic({
-      mood: 'relaxed',
-      genre: 'ambient',
-      energy: 'low',
-    });
-
-    expect(result).toHaveLength(1);
-    expect(result[0]?.title).toBe('Weightless');
-  });
-
-  it('returns an empty list when no tracks match', () => {
-    const result = searchMusic({ mood: 'sad' });
-
-    expect(result).toHaveLength(0);
+  it('rejects a limit greater than 10', () => {
+    expect(() =>
+      searchMusic({
+        mood: 'happy',
+        limit: 11,
+      }),
+    ).toThrow();
   });
 });

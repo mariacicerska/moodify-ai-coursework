@@ -1,8 +1,11 @@
 
 import { z } from 'zod';
-import { searchMusic } from './music-tool';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { searchMusicViaMcp } from './mcp-music-client';
 import { MoodRequestSchema } from './mood-request';
 import { MoodAnalysisSchema } from './mood-analysis';
+
+const MAX_AGENT_STEPS = 2;
 
 const MoodLabelSchema = z.enum([
   'happy',
@@ -33,10 +36,42 @@ const GeminiResponseSchema = z.object({
       }),
     }),
   ),
+  usageMetadata: z.object({
+    promptTokenCount: z.number().optional(),
+    candidatesTokenCount: z.number().optional(),
+    totalTokenCount: z.number().optional(),
+    cachedContentTokenCount: z.number().optional(),
+  }).optional(),
 });
+
+async function saveTrace(trace: Record<string, unknown>) {
+  try {
+    await mkdir('docs/traces', { recursive: true });
+
+    const filename = `docs/traces/${new Date()
+      .toISOString()
+      .replace(/[:.]/g, '-')}.json`;
+
+    await writeFile(filename, JSON.stringify(trace, null, 2), 'utf-8');
+  } catch (error) {
+    console.error('Failed to save agent trace:', error);
+  }
+}
 
 export async function runMoodAgent(input: unknown) {
   const request = MoodRequestSchema.parse(input);
+
+  let stepsUsed = 0;
+
+  function nextStep() {
+    stepsUsed += 1;
+
+    if (stepsUsed > MAX_AGENT_STEPS) {
+      throw new Error('Agent step limit exceeded');
+    }
+  }
+
+  nextStep();
 
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -45,6 +80,7 @@ export async function runMoodAgent(input: unknown) {
   }
 
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const startedAt = Date.now();
 
   let response: Response;
 
@@ -106,6 +142,14 @@ export async function runMoodAgent(input: unknown) {
       },
     );
   } catch (error) {
+    await saveTrace({
+      timestamp: new Date().toISOString(),
+      model,
+      status: 'request_failed',
+      latencyMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
     if (error instanceof Error && error.name === 'TimeoutError') {
       throw new Error('Gemini request timed out after 60 seconds');
     }
@@ -113,8 +157,19 @@ export async function runMoodAgent(input: unknown) {
     throw error;
   }
 
+  const latencyMs = Date.now() - startedAt;
+
   if (!response.ok) {
     const errorText = await response.text();
+
+    await saveTrace({
+      timestamp: new Date().toISOString(),
+      model,
+      status: 'http_error',
+      httpStatus: response.status,
+      latencyMs,
+      error: errorText,
+    });
 
     throw new Error(
       `Gemini API request failed (${response.status}): ${errorText}`,
@@ -124,6 +179,20 @@ export async function runMoodAgent(input: unknown) {
   const rawResponse: unknown = await response.json();
   const parsedResponse = GeminiResponseSchema.parse(rawResponse);
   const firstCandidate = parsedResponse.candidates[0];
+
+  await saveTrace({
+    timestamp: new Date().toISOString(),
+    model,
+    status: 'success',
+    latencyMs,
+    usage: {
+      inputTokens: parsedResponse.usageMetadata?.promptTokenCount ?? null,
+      outputTokens: parsedResponse.usageMetadata?.candidatesTokenCount ?? null,
+      totalTokens: parsedResponse.usageMetadata?.totalTokenCount ?? null,
+      cachedTokens:
+        parsedResponse.usageMetadata?.cachedContentTokenCount ?? null,
+    },
+  });
 
   if (!firstCandidate) {
     throw new Error('Gemini returned no candidates');
@@ -147,7 +216,9 @@ export async function runMoodAgent(input: unknown) {
     description: request.text,
   });
 
-  const recommendations = searchMusic({
+  nextStep();
+
+  const recommendations = await searchMusicViaMcp({
     mood: analysis.mood,
     genre: analysis.genre,
     energy: analysis.energy,

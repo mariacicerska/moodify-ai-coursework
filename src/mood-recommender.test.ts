@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from 'vitest';
 import { recommendMusic } from './mood-recommender';
 
@@ -11,8 +12,12 @@ describe('recommendMusic', () => {
     });
 
     expect(result.analysis.mood).toBe('relaxed');
-    expect(result.recommendations).toHaveLength(1);
-    expect(result.recommendations[0]?.title).toBe('Weightless');
+    expect(result.recommendations.length).toBeGreaterThan(0);
+    expect(
+      result.recommendations.some(
+        (track) => track.title === 'Weightless',
+      ),
+    ).toBe(true);
   });
 
   it('rejects invalid mood analysis', () => {
